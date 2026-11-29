@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Boletim Escolar — 4 Semestres</title>
+<style>
+  :root{
+    --red:#dc2626;
+    --red-soft:rgba(220,38,38,.22);
+    --ink:#1a1a1a;
+    --paper:#ffffff;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:24px;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:#faf7f7;color:var(--ink);line-height:1.5;
+  }
+  .app{max-width:1100px;margin:0 auto}
+  header.app-header{text-align:center;margin-bottom:24px}
+  header.app-header h1{margin:0 0 6px;font-size:1.8rem;letter-spacing:.5px}
+  header.app-header p{margin:0;color:var(--muted);font-size:.95rem}
+
+  .tabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;justify-content:center}
+  .tab{
+    flex:1 1 160px;max-width:230px;padding:12px 18px;
+    background:var(--paper);border:2px solid var(--ink);border-radius:10px;
+    box-shadow:0 4px 12px var(--red-soft);
+    cursor:pointer;font-weight:600;font-size:.95rem;color:var(--ink);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .tab:hover{transform:translateY(-2px);box-shadow:0 6px 16px var(--red-soft)}
+  .tab.active{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 6px 18px var(--red-soft)}
+
+  .card{
+    background:var(--paper);border:2px solid var(--ink);border-radius:12px;
+    box-shadow:0 10px 24px rgba(220,38,38,.18),0 3px 8px rgba(220,38,38,.12);
+    padding:20px 22px;margin-bottom:22px;
+  }
+  .card h2{margin:0 0 4px;font-size:1.15rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 .badge{
+    font-size:.7rem;background:var(--red);color:#fff;
+    padding:2px 8px;border-radius:999px;font-weight:600;
+  }
+  .card .hint{color:var(--muted);font-size:.85rem;margin:0 0 14px}
+
+  .semester-banner{
+    text-align:center;font-size:1.3rem;font-weight:700;color:var(--red);
+    border-bottom:3px double var(--red);padding-bottom:8px;margin-bottom:18px;
+    letter-spacing:1px;
+  }
+
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+  th{
+    background:#fdf2f2;font-size:.8rem;text-transform:uppercase;
+    letter-spacing:.4px;color:var(--red);
+  }
+
+  label{
+    display:block;font-size:.76rem;font-weight:700;text-transform:uppercase;
+    letter-spacing:.5px;color:var(--muted);margin-bottom:5px;
+  }
+  input[type="text"],input[type="number"],input[type="date"],input[type="url"],select,textarea{
+    width:100%;padding:7px 9px;border:1px solid #d1d5db;border-radius:6px;
+    font:inherit;font-size:.9rem;background:#fff;
+  }
+  input:focus,select:focus,textarea:focus{
+    outline:none;border-color:var(--red);
+    box-shadow:0 0 0 3px rgba(220,38,38,.12);
+  }
+  textarea{resize:vertical;min-height:90px}
+
+  .row-actions{width:42px;text-align:center}
+  .btn-icon{
+    background:none;border:none;color:var(--red);font-size:1.1rem;
+    cursor:pointer;padding:2px 6px;border-radius:4px;
+  }
+  .btn-icon:hover{background:#fde8e8}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;padding:9px 16px;
+    background:#fff;border:2px solid var(--ink);border-radius:8px;
+    box-shadow:0 3px 10px var(--red-soft);cursor:pointer;
+    font:inherit;font-weight:600;font-size:.88rem;color:var(--ink);
+    transition:transform .12s ease;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn.primary{background:var(--red);color:#fff;border-color:var(--red)}
+  .btn.small{padding:6px 12px;font-size:.82rem}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0 26px}
+
+  .student-grid{display:grid;grid-template-columns:1fr 2fr 1.5fr;gap:14px}
+  .api-grid{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:end}
+  @media (max-width:720px){
+    .student-grid,.api-grid{grid-template-columns:1fr}
+  }
+
+  details.collapse{
+    border:1px solid #f0b4b4;border-radius:10px;background:#fffafa;
+    margin-top:12px;overflow:hidden;
+  }
+  details.collapse summary{
+    cursor:pointer;padding:10px 14px;font-weight:600;font-size:.88rem;
+    color:var(--red);user-select:none;list-style:none;
+  }
+  details.collapse summary::-webkit-details-marker{display:none}
+  details.collapse summary::before{
+    content:'▸';display:inline-block;margin-right:8px;
+    transition:transform .15s ease;
+  }
+  details.collapse[open] summary::before{transform:rotate(90deg)}
+  details.collapse pre{
+    margin:0;padding:12px 14px;border-top:1px solid #f0b4b4;
+    background:#fff;font-family:ui-monospace,'Cascadia Code',Consolas,monospace;
+    font-size:.76rem;line-height:1.55;overflow-x:auto;white-space:pre;
+  }
+  details.collapse pre code{font-family:inherit}
+  .actions-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+  .month-block{
+    border:1px dashed #f0b4b4;border-radius:10px;padding:14px;
+    margin-bottom:14px;background:#fffafa;
+  }
+  .month-head{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .month-head input{font-weight:700;font-size:1rem;color:var(--red);max-width:230px}
+  .summary{margin-top:8px;font-size:.82rem;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+  .summary strong{color:var(--ink)}
+
+  .semester{display:none}
+  .semester.active{display:block}
+
+  @media print{
+    body{background:#fff;padding:0}
+    .tabs,.toolbar,.btn,.btn-icon,.no-print{display:none!important}
+    .semester{display:block!important;page-break-after:always}
+    .semester:last-child{page-break-after:auto}
+    .card{box-shadow:none;border:1px solid #333;break-inside:avoid}
+    header.app-header h1{font-size:1.4rem}
+    input,select,textarea{
+      border:none!important;border-bottom:1px dotted #999!important;
+      border-radius:0!important;background:transparent!important;
+      box-shadow:none!important;padding:2px 0!important;
+    }
+    @page{margin:14mm}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <h1>📘 Boletim Escolar</h1>
+    <p>4 Semestres · Páginas de aprendizado · Notas A–F e 1–10 · Livro de presença mensal</p>
+  </header>
+
+  <!-- 👤 Identificação do Aluno (topo, antes das abas) -->
+  <section class="card" id="studentCard">
+    <h2>👤 Identificação do Aluno</h2>
+    <p class="hint">Esses dados acompanham o boletim e são incluídos no payload de envio para a API.</p>
+    <div class="student-grid">
+      <div>
+        <label for="studentId">ID do aluno</label>
+        <input type="text" id="studentId" autocomplete="off" placeholder="Ex.: 2026-001">
+      </div>
+      <div>
+        <label for="studentName">Nome completo</label>
+        <input type="text" id="studentName" autocomplete="off" placeholder="Ex.: Maria da Silva">
+      </div>
+      <div>
+        <label for="studentSchool">Escola</label>
+        <input type="text" id="studentSchool" autocomplete="off" placeholder="Ex.: Escola Estadual Central">
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <!-- 🔌 Envio para API (abaixo dos botões de semestre) -->
+  <section class="card no-print" id="apiCard">
+    <h2>🔌 Envio para API <span class="badge">solicitação somente · manual</span></h2>
+    <p class="hint">
+      Monte a solicitação com o método e o endpoint abaixo. Nada é enviado automaticamente —
+      clique em <strong>Enviar</strong> para fazer a requisição. Para simular apenas, use <strong>Ver payload</strong>.
+      Requisições do navegador exigem <em>CORS</em> habilitado no servidor (veja os exemplos).
+    </p>
+
+    <div class="api-grid">
+      <div>
+        <label for="apiMethod">Método HTTP</label>
+        <select id="apiMethod">
+          <option value="POST">POST</option>
+          <option value="GET">GET</option>
+          <option value="PUT">PUT</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+      </div>
+      <div>
+        <label for="apiUrl">Endpoint da API</label>
+        <input type="url" id="apiUrl" autocomplete="off" placeholder="https://sua-api.com/boletim">
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn" id="apiPreviewBtn" type="button">👁️ Ver payload</button>
+      <button class="btn primary" id="apiSendBtn" type="button">📤 Enviar</button>
+    </div>
+
+    <details class="collapse" id="payloadDetails">
+      <summary>📦 Exemplo do que é enviado (payload atual)</summary>
+      <pre><code id="apiPayloadPreview">— abra para gerar a prévia —</code></pre>
+    </details>
+
+    <details class="collapse">
+      <summary>🟢 Mini servidor Node.js (salva em JSON com data/hora)</summary>
+<pre><code>// server.js — Node.js + Express
+// npm init -y &amp;&amp; npm i express
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+
+const app = express();
+app.use(express.json());
+
+// CORS — permite o navegador chamar esta API
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+const DATA_DIR = path.join(__dirname, 'data');
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
+
+function salvar(req, body) {
+  const agora = new Date();
+  const stamp = agora.toISOString().replace(/[:.]/g, '-');
+  const arquivo = path.join(DATA_DIR, 'boletim-' + stamp + '.json');
+  const registro = {
+    method: req.method,
+    path: req.path,
+    receivedAt: agora.toISOString(),
+    body: body
+  };
+  fs.writeFileSync(arquivo, JSON.stringify(registro, null, 2), 'utf8');
+  return arquivo;
+}
+
+app.all('/boletim', (req, res) => {
+  const body = req.method === 'GET' ? req.query : req.body;
+  const arquivo = salvar(req, body);
+  res.status(201).json({ ok: true, arquivo });
+});
+
+app.listen(3000, () => {
+  console.log('API em http://localhost:3000/boletim');
+});</code></pre>
+    </details>
+
+    <details class="collapse">
+      <summary>🐘 Mini servidor PHP (salva em JSON com data/hora)</summary>
+<pre><code>&lt;?php
+// save.php — endpoint único (POST, GET, PUT, DELETE)
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET,POST,PUT,DELETE,OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+header('Content-Type: application/json; charset=utf-8');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+$dir = __DIR__ . '/data';
+if (!is_dir($dir)) mkdir($dir, 0777, true);
+
+$raw  = file_get_contents('php://input');
+$body = json_decode($raw, true);
+if ($body === null &amp;&amp; $raw !== '') $body = $raw;
+if ($body === null &amp;&amp; $_SERVER['REQUEST_METHOD'] === 'GET') $body = $_GET;
+
+$registro = [
+    'method'     =&gt; $_SERVER['REQUEST_METHOD'],
+    'path'       =&gt; $_SERVER['REQUEST_URI'],
+    'receivedAt' =&gt; date('c'),
+    'body'       =&gt; $body,
+];
+
+$arquivo = $dir . '/boletim-' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.json';
+file_put_contents($arquivo, json_encode($registro, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+http_response_code(201);
+echo json_encode(['ok' =&gt; true, 'arquivo' =&gt; $arquivo]);</code></pre>
+    </details>
+  </section>
+
+  <div class="toolbar no-print">
+    <button class="btn primary" id="printBtn">🖨️ Imprimir / Salvar PDF</button>
+    <button class="btn" id="exportBtn">⬇️ Exportar JSON</button>
+    <button class="btn" id="importBtn">⬆️ Importar JSON</button>
+    <input type="file" id="fileInput" accept="application/json" hidden>
+    <button class="btn" id="clearBtn">🗑️ Limpar tudo</button>
+  </div>
+
+  <main id="semesters"></main>
+
+  <footer class="no-print" style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:10px;">
+    100% no seu navegador — os dados ficam apenas neste dispositivo (localStorage). Nada é enviado a servidores, exceto quando você clica em <strong>Enviar</strong>.
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  const STORAGE_KEY = 'boletim-escolar-v1';
+  const SEMESTER_COUNT = 4;
+
+  /* ---------- Estado ---------- */
+  function createEmptySemester(){
+    return {
+      pages: [{ subject:'', range:'' }],
+      titles: '',
+      grades: [{ subject:'', year:'', letter:'', numeric:'' }],
+      attendance: [
+        { month:'Fevereiro', entries:[{ date:'', status:'', justification:'' }] }
+      ]
+    };
+  }
+  function createEmptyState(){
+    return {
+      student: { id:'', name:'', school:'' },
+      api: { method:'POST', url:'' },
+      active: 0,
+      semesters: Array.from({length:SEMESTER_COUNT}, createEmptySemester)
+    };
+  }
+  function createInitialState(){
+    const s = createEmptyState();
+    s.student = { id:'2026-001', name:'Maria da Silva', school:'Escola Estadual Central' };
+    const s0 = s.semesters[0];
+    s0.pages = [
+      { subject:'Matemática', range:'páginas 5–45' },
+      { subject:'Português', range:'páginas 10–60' }
+    ];
+    s0.titles =
+      '1. Frações e números decimais\n2. Interpretação de texto\n3. Ecossistemas brasileiros';
+    s0.grades = [
+      { subject:'Matemática', year:'6º ano', letter:'A', numeric:'9.5' },
+      { subject:'Português', year:'6º ano', letter:'B', numeric:'8.0' }
+    ];
+    s0.attendance = [
+      { month:'Fevereiro', entries:[
+        { date:'2026-02-02', status:'Presente', justification:'' },
+        { date:'2026-02-03', status:'Presente', justification:'' },
+        { date:'2026-02-04', status:'Falta', justification:'Consulta médica' }
+      ]}
+    ];
+    return s;
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return createInitialState();
+      const parsed = JSON.parse(raw);
+      if(!parsed.semesters || parsed.semesters.length !== SEMESTER_COUNT) return createInitialState();
+      // migração leve
+      if(!parsed.student) parsed.student = { id:'', name:'', school:'' };
+      if(!parsed.api) parsed.api = { method:'POST', url:'' };
+      return parsed;
+    }catch(e){ return createInitialState(); }
+  }
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  let state = loadState();
+
+  /* ---------- Helpers ---------- */
+  function escapeHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+  const escapeAttr = escapeHtml;
+
+  function renderSummary(month){
+    const c = { 'Presente':0, 'Falta':0, 'Saiu mais cedo':0 };
+    month.entries.forEach(e => { if(c[e.status] !== undefined) c[e.status]++; });
+    return `
+      <span>✅ Presente: <strong>${c['Presente']}</strong></span>
+      <span>❌ Falta: <strong>${c['Falta']}</strong></span>
+      <span>⏰ Saiu mais cedo: <strong>${c['Saiu mais cedo']}</strong></span>
+    `;
+  }
+
+  /* ---------- Payload e API ---------- */
+  function buildPayload(){
+    return {
+      aluno: {
+        id: state.student.id || '',
+        nome: state.student.name || '',
+        escola: state.student.school || ''
+      },
+      enviadoEm: new Date().toISOString(),
+      semestres: state.semesters
+    };
+  }
+
+  function updatePayloadPreview(){
+    const el = document.getElementById('apiPayloadPreview');
+    if(!el) return;
+    const method = document.getElementById('apiMethod').value;
+    const payload = buildPayload();
+    let text;
+    if(method === 'GET'){
+      const u = new URL(document.getElementById('apiUrl').value || 'https://sua-api.com/boletim');
+      u.searchParams.set('alunoId', payload.aluno.id);
+      u.searchParams.set('alunoNome', payload.aluno.nome);
+      u.searchParams.set('escola', payload.aluno.escola);
+      text =
+        '// GET — os dados vão como query string na URL:\n' +
+        u.toString() + '\n\n' +
+        '// Corpo do payload (referência):\n' +
+        JSON.stringify(payload, null, 2);
+    } else {
+      text =
+        `// ${method} — corpo JSON enviado:\n` +
+        JSON.stringify(payload, null, 2);
+    }
+    el.textContent = text;
+  }
+
+  async function sendRequest(){
+    const method = document.getElementById('apiMethod').value;
+    const urlRaw = document.getElementById('apiUrl').value.trim();
+    if(!urlRaw){
+      alert('Informe o endpoint da API antes de enviar.');
+      return;
+    }
+    let url;
+    try{ url = new URL(urlRaw); }catch(e){
+      alert('URL inválida. Use algo como https://sua-api.com/boletim');
+      return;
+    }
+    const payload = buildPayload();
+    const btn = document.getElementById('apiSendBtn');
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Enviando...';
+    try{
+      let res;
+      if(method === 'GET'){
+        url.searchParams.set('alunoId', payload.aluno.id);
+        url.searchParams.set('alunoNome', payload.aluno.nome);
+        url.searchParams.set('escola', payload.aluno.escola);
+        res = await fetch(url.toString(), { method:'GET' });
+      } else {
+        res = await fetch(url.toString(), {
+          method,
+          headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+      const text = await res.text();
+      alert(`Resposta ${res.status} ${res.statusText}\n\n${text.slice(0,800)}`);
+    }catch(err){
+      alert(
+        'Erro ao enviar: ' + err.message +
+        '\n\nDica: verifique (1) se a URL está acessível, (2) se o servidor envia os ' +
+        'cabeçalhos CORS, e (3) se não há bloqueio de firewall/rede.'
+      );
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  }
+
+  /* ---------- Render: cartões ---------- */
+  function renderPagesCard(semIndex, sem){
+    const rows = sem.pages.map((row,i) => `
+      <tr>
+        <td><input type="text" autocomplete="off" data-field="pageSubject" data-row="${i}" value="${escapeAttr(row.subject)}" placeholder="Ex.: Matemática"></td>
+        <td><input type="text" autocomplete="off" data-field="pageRange" data-row="${i}" value="${escapeAttr(row.range)}" placeholder="Ex.: páginas 5–45"></td>
+        <td class="row-actions"><button class="btn-icon" data-action="removePage" data-row="${i}" title="Remover">✕</button></td>
+      </tr>
+    `).join('');
+    return `
+      <section class="card">
+        <h2>📖 Páginas de Aprendizado <span class="badge">${semIndex+1}º Semestre</span></h2>
+        <p class="hint">Liste a matéria e o intervalo de páginas que será estudado neste semestre.</p>
+        <table>
+          <thead><tr><th>Matéria</th><th>Páginas de aprendizado</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:12px">
+          <button class="btn small" data-action="addPage">+ Adicionar matéria</button>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderTitlesCard(semIndex, sem){
+    return `
+      <section class="card">
+        <h2>📝 Títulos do que será aprendido</h2>
+        <p class="hint">Escreva os títulos/temas que serão trabalhados no semestre.</p>
+        <textarea data-field="titles" rows="4" placeholder="Ex.: 1. Frações e números decimais&#10;2. Sistema solar...">${escapeHtml(sem.titles)}</textarea>
+      </section>
+    `;
+  }
+
+  function renderGradesCard(semIndex, sem){
+    const rows = sem.grades.map((row,i) => `
+      <tr>
+        <td><input type="text" autocomplete="off" data-field="gradeSubject" data-row="${i}" value="${escapeAttr(row.subject)}" placeholder="Matéria"></td>
+        <td><input type="text" autocomplete="off" data-field="gradeYear" data-row="${i}" value="${escapeAttr(row.year)}" placeholder="Ano/Série"></td>
+        <td>
+          <select data-field="gradeLetter" data-row="${i}">
+            <option value="">—</option>
+            ${['A','B','C','D','E','F'].map(l => `<option value="${l}" ${row.letter===l?'selected':''}>${l}</option>`).join('')}
+          </select>
+        </td>
+        <td>
+          <input type="number" inputmode="decimal" min="1" max="10" step="0.1"
+                 data-field="gradeNumeric" data-row="${i}" value="${escapeAttr(row.numeric)}" placeholder="1–10">
+        </td>
+        <td class="row-actions"><button class="btn-icon" data-action="removeGrade" data-row="${i}" title="Remover">✕</button></td>
+      </tr>
+    `).join('');
+    return `
+      <section class="card">
+        <h2>🎓 Boletim</h2>
+        <p class="hint">Nota A (máximo) até F (mínimo) · Nota 1 (mínimo) até 10 (máximo).</p>
+        <table>
+          <thead>
+            <tr><th>Matéria</th><th>Ano</th><th>Nota (A–F)</th><th>Nota (1–10)</th><th></th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="margin-top:12px">
+          <button class="btn small" data-action="addGrade">+ Adicionar matéria</button>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderMonthBlock(month, mi){
+    const entries = month.entries.map((entry,ei) => `
+      <tr>
+        <td><input type="date" data-field="attDate" data-month="${mi}" data-entry="${ei}" value="${escapeAttr(entry.date)}"></td>
+        <td>
+          <select data-field="attStatus" data-month="${mi}" data-entry="${ei}">
+            <option value="">—</option>
+            <option value="Presente" ${entry.status==='Presente'?'selected':''}>Presente</option>
+            <option value="Falta" ${entry.status==='Falta'?'selected':''}>Falta</option>
+            <option value="Saiu mais cedo" ${entry.status==='Saiu mais cedo'?'selected':''}>Saiu mais cedo</option>
+          </select>
+        </td>
+        <td><input type="text" autocomplete="off" data-field="attJustification" data-month="${mi}" data-entry="${ei}" value="${escapeAttr(entry.justification)}" placeholder="Justificativa simples (se necessário)"></td>
+        <td class="row-actions"><button class="btn-icon" data-action="removeEntry" data-month="${mi}" data-entry="${ei}" title="Remover">✕</button></td>
+      </tr>
+    `).join('');
+    return `
+      <div class="month-block">
+        <div class="month-head">
+          <input type="text" autocomplete="off" data-field="monthName" data-month="${mi}" value="${escapeAttr(month.month)}" placeholder="Mês">
+          <button class="btn-icon" data-action="removeMonth" data-month="${mi}" title="Remover mês">✕</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th style="width:150px">Data</th><th style="width:170px">Status</th><th>Justificativa</th><th></th></tr>
+          </thead>
+          <tbody>${entries}</tbody>
+        </table>
+        <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn small" data-action="addEntry" data-month="${mi}">+ Adicionar dia</button>
+          <div class="summary" data-summary="${mi}">${renderSummary(month)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAttendanceCard(semIndex, sem){
+    const months = sem.attendance.map((m,mi) => renderMonthBlock(m,mi)).join('');
+    return `
+      <section class="card">
+        <h2>🗓️ Livro de Presença</h2>
+        <p class="hint">Uma vez no mês, marque os dias em que o aluno foi à escola, faltou ou saiu mais cedo. Justifique de forma simples quando não pôde ficar em aula.</p>
+        ${months}
+        <div style="margin-top:12px">
+          <button class="btn small" data-action="addMonth">+ Adicionar mês</button>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderSemester(index, container){
+    const sem = state.semesters[index];
+    container.innerHTML = `
+      <div class="semester-banner">${index+1}º Semestre</div>
+      ${renderPagesCard(index, sem)}
+      ${renderTitlesCard(index, sem)}
+      ${renderGradesCard(index, sem)}
+      ${renderAttendanceCard(index, sem)}
+    `;
+  }
+
+  /* ---------- Render: geral ---------- */
+  function populateStaticInputs(){
+    document.getElementById('studentId').value    = state.student.id || '';
+    document.getElementById('studentName').value  = state.student.name || '';
+    document.getElementById('studentSchool').value= state.student.school || '';
+    document.getElementById('apiMethod').value    = state.api.method || 'POST';
+    document.getElementById('apiUrl').value       = state.api.url || '';
+  }
+
+  function renderTabs(){
+    const tabs = document.getElementById('tabs');
+    tabs.innerHTML = '';
+    for(let i=0;i<SEMESTER_COUNT;i++){
+      const btn = document.createElement('button');
+      btn.className = 'tab' + (i === state.active ? ' active' : '');
+      btn.textContent = `${i+1}º Semestre`;
+      btn.addEventListener('click', () => {
+        state.active = i;
+        saveState();
+        document.querySelectorAll('.tab').forEach((t,idx) => t.classList.toggle('active', idx === i));
+        document.querySelectorAll('.semester').forEach((s,idx) => s.classList.toggle('active', idx === i));
+      });
+      tabs.appendChild(btn);
+    }
+  }
+
+  function renderAll(){
+    populateStaticInputs();
+    renderTabs();
+    const container = document.getElementById('semesters');
+    container.innerHTML = '';
+    for(let i=0;i<SEMESTER_COUNT;i++){
+      const div = document.createElement('div');
+      div.className = 'semester' + (i === state.active ? ' active' : '');
+      div.dataset.index = i;
+      container.appendChild(div);
+      renderSemester(i, div);
+    }
+  }
+
+  /* ---------- Eventos: student e api ---------- */
+  document.getElementById('studentId').addEventListener('input', e => {
+    state.student.id = e.target.value; saveState();
+  });
+  document.getElementById('studentName').addEventListener('input', e => {
+    state.student.name = e.target.value; saveState();
+  });
+  document.getElementById('studentSchool').addEventListener('input', e => {
+    state.student.school = e.target.value; saveState();
+  });
+  document.getElementById('apiMethod').addEventListener('change', e => {
+    state.api.method = e.target.value; saveState();
+    const details = document.getElementById('payloadDetails');
+    if(details && details.open) updatePayloadPreview();
+  });
+  document.getElementById('apiUrl').addEventListener('input', e => {
+    state.api.url = e.target.value; saveState();
+  });
+  document.getElementById('payloadDetails').addEventListener('toggle', e => {
+    if(e.target.open) updatePayloadPreview();
+  });
+  document.getElementById('apiPreviewBtn').addEventListener('click', () => {
+    const d = document.getElementById('payloadDetails');
+    d.open = true;
+    updatePayloadPreview();
+    d.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  });
+  document.getElementById('apiSendBtn').addEventListener('click', sendRequest);
+
+  /* ---------- Eventos: edição dos semestres ---------- */
+  const semestersEl = document.getElementById('semesters');
+
+  function handleField(e){
+    const t = e.target;
+    if(!(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement)) return;
+    const field = t.dataset.field;
+    if(!field) return;
+
+    const semEl = t.closest('.semester');
+    if(!semEl) return;
+    const semIndex = Number(semEl.dataset.index);
+    const sem = state.semesters[semIndex];
+
+    if(field === 'pageSubject' || field === 'pageRange'){
+      const i = Number(t.dataset.row);
+      sem.pages[i][field === 'pageSubject' ? 'subject' : 'range'] = t.value;
+    } else if(field === 'titles'){
+      sem.titles = t.value;
+    } else if(field === 'gradeSubject' || field === 'gradeYear' || field === 'gradeLetter' || field === 'gradeNumeric'){
+      const i = Number(t.dataset.row);
+      const map = { gradeSubject:'subject', gradeYear:'year', gradeLetter:'letter', gradeNumeric:'numeric' };
+      sem.grades[i][map[field]] = t.value;
+    } else if(field === 'monthName'){
+      const mi = Number(t.dataset.month);
+      sem.attendance[mi].month = t.value;
+    } else if(field === 'attDate' || field === 'attStatus' || field === 'attJustification'){
+      const mi = Number(t.dataset.month);
+      const ei = Number(t.dataset.entry);
+      const map = { attDate:'date', attStatus:'status', attJustification:'justification' };
+      sem.attendance[mi].entries[ei][map[field]] = t.value;
+      const summaryEl = semEl.querySelector(`[data-summary="${mi}"]`);
+      if(summaryEl) summaryEl.innerHTML = renderSummary(sem.attendance[mi]);
+    } else {
+      return;
+    }
+    saveState();
+  }
+
+  semestersEl.addEventListener('input', handleField);
+  semestersEl.addEventListener('change', handleField);
+
+  /* ---------- Eventos: ações (add/remove) ---------- */
+  semestersEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if(!btn) return;
+    const action = btn.dataset.action;
+    const semEl = btn.closest('.semester');
+    if(!semEl) return;
+    const semIndex = Number(semEl.dataset.index);
+    const sem = state.semesters[semIndex];
+    let structural = true;
+
+    if(action === 'addPage'){
+      sem.pages.push({ subject:'', range:'' });
+    } else if(action === 'removePage'){
+      const i = Number(btn.dataset.row);
+      if(sem.pages.length > 1) sem.pages.splice(i,1);
+      else sem.pages[0] = { subject:'', range:'' };
+    } else if(action === 'addGrade'){
+      sem.grades.push({ subject:'', year:'', letter:'', numeric:'' });
+    } else if(action === 'removeGrade'){
+      const i = Number(btn.dataset.row);
+      if(sem.grades.length > 1) sem.grades.splice(i,1);
+      else sem.grades[0] = { subject:'', year:'', letter:'', numeric:'' };
+    } else if(action === 'addMonth'){
+      sem.attendance.push({ month:'', entries:[{ date:'', status:'', justification:'' }] });
+    } else if(action === 'removeMonth'){
+      const mi = Number(btn.dataset.month);
+      if(sem.attendance.length > 1) sem.attendance.splice(mi,1);
+      else sem.attendance[0] = { month:'', entries:[{ date:'', status:'', justification:'' }] };
+    } else if(action === 'addEntry'){
+      const mi = Number(btn.dataset.month);
+      sem.attendance[mi].entries.push({ date:'', status:'', justification:'' });
+    } else if(action === 'removeEntry'){
+      const mi = Number(btn.dataset.month);
+      const ei = Number(btn.dataset.entry);
+      const list = sem.attendance[mi].entries;
+      if(list.length > 1) list.splice(ei,1);
+      else list[0] = { date:'', status:'', justification:'' };
+    } else {
+      structural = false;
+    }
+
+    if(structural){
+      saveState();
+      renderSemester(semIndex, semEl);
+    }
+  });
+
+  /* ---------- Toolbar ---------- */
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'boletim-escolar.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('fileInput').click();
+  });
+
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!parsed.semesters || parsed.semesters.length !== SEMESTER_COUNT){
+          alert('Arquivo inválido: estrutura de semestres não reconhecida.');
+          return;
+        }
+        if(!parsed.student) parsed.student = { id:'', name:'', school:'' };
+        if(!parsed.api) parsed.api = { method:'POST', url:'' };
+        state = parsed;
+        saveState();
+        renderAll();
+      }catch(err){
+        alert('Não foi possível ler o arquivo JSON.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if(confirm('Tem certeza que deseja apagar todos os dados deste dispositivo?')){
+      state = createEmptyState();
+      saveState();
+      renderAll();
+    }
+  });
+
+  /* ---------- Init ---------- */
+  renderAll();
+})();
+</script>
+</body>
+</html>
