@@ -26,3 +26,4 @@ Aplicação web front-end voltada para acompanhamento acadêmico ao longo de **4
 ## 📄 Licença
 
 Projeto desenvolvido para fins educacionais e de estudo.
+Feito Deepseek S2
